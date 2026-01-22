@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - Lyceum of Tingloy</title>
+    <style>
+        body {
+            background-image: url('background.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            max-width: 1100px;
+            margin: 20px auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        header h1 { color: #370feb; margin-bottom: 5px; }
+
+        input, select {
+            padding: 10px;
+            width: 80%;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .subject-entry {
+            background: rgba(55, 15, 235, 0.05);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 5px solid #370feb;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .subject-entry input { width: 40%; margin-bottom: 0; }
+
+        .btn {
+            padding: 12px 25px;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            margin: 5px;
+        }
+
+        .btn-record { background-color: #370feb; width: 84%; }
+        .btn-add { background-color: #f39c12; font-size: 0.9em; }
+        .btn-print { background-color: #4CAF50; }
+        .btn-excel { background-color: #217346; }
+        .btn-delete { background-color: #ff4d4d; padding: 5px 10px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+        th { background-color: #f2f2f2; color: #370feb; }
+
+        /* Status Badge Styling */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+        .pass { background-color: #28a745; }
+        .fail { background-color: #dc3545; }
+
+        .gwa-info { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+
+        @media print {
+            body { background: white; }
+            .no-print, button, .btn-add, #studentForm, #searchInput { display: none !important; }
+            .container { box-shadow: none; border: none; width: 100%; max-width: 100%; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <img src="logo.png" alt="Lyceum Logo" width="100">
+            <h1>Lyceum of Tingloy de San Roque Inc.</h1>
+            <p><strong>Official Student Recording Portal</strong></p>
+        </header>
+
+        <form id="studentForm">
+            <input type="text" id="studentIdNum" placeholder="Student ID Number" required><br>
+            <input type="password" id="studentPassword" placeholder="Portal Password" required><br>
+            
+            <p><strong>Step 1: Subjects and Grades</strong></p>
+            <div id="subjectWrapper">
+                <div class="subject-entry">
+                    <input type="text" class="subj-name" placeholder="Subject Name" required>
+                    <input type="number" class="subj-grade" placeholder="Grade (0-100)" step="0.01" required>
+                </div>
+            </div>
+            <button type="button" class="btn btn-add" onclick="addNewSubjectField()">+ Add Another Subject</button>
+            <br><br>
+
+            <p><strong>Step 2: Info & Schedule</strong></p>
+            <input type="text" id="scheduleTime" placeholder="Time (e.g. 8:00 AM - 10:00 AM)" required><br>
+            <input type="text" id="scheduleDay" placeholder="Day (e.g. Mon/Wed/Fri)" required><br>
+            <input type="text" id="professor" placeholder="Professor Name" required><br>
+
+            <select id="course">
+                <option value="Early Childhood">Bachelor of Early Childhood Education</option>
+                <option value="Computer Science">Bachelor of Science in Computer Science</option>
+                <option value="Entrepreneurship">Bachelor of Science in Entrepreneurship</option>
+            </select><br><br>
+
+            <button type="submit" class="btn btn-record">Save Student Record</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <h3>Recorded Records</h3>
+        <div class="header-buttons" style="margin-bottom: 20px;">
+            <input type="text" id="searchInput" onkeyup="searchStudents()" placeholder="Search ID..." style="width: 30%; padding: 10px;">
+            <button onclick="window.print()" class="btn btn-print no-print">Print PDF</button>
+            <button onclick="exportToExcel()" class="btn btn-excel no-print">Export Excel</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Number</th>
+                    <th>Subjects & Grades</th>
+                    <th>Average & Status</th>
+                    <th>Schedule</th>
+                    <th>Professor</th>
+                    <th class="no-print">Action</th>
+                </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+        </table>
+    </div>
+
+<script>
+    function addNewSubjectField() {
+        const wrapper = document.getElementById('subjectWrapper');
+        const newDiv = document.createElement('div');
+        newDiv.className = 'subject-entry';
+        newDiv.innerHTML = `
+            <input type="text" class="subj-name" placeholder="Subject Name" required>
+            <input type="number" class="subj-grade" placeholder="Grade" step="0.01" required>
+        `;
+        wrapper.appendChild(newDiv);
+    }
+
+    const studentForm = document.getElementById('studentForm');
+    const tableBody = document.getElementById('studentTableBody');
+
+    window.onload = function() {
+        const savedStudents = JSON.parse(localStorage.getItem('lyceumStudents')) || [];
+        savedStudents.forEach((student, i) => addRowToTable(student, i));
+    };
+
+    studentForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const subjectNames = document.querySelectorAll('.subj-name');
+        const subjectGrades = document.querySelectorAll('.subj-grade');
+        let subjectsArray = [];
+        let totalGrades = 0;
+
+        for(let i=0; i < subjectNames.length; i++) {
+            let gradeValue = parseFloat(subjectGrades[i].value);
+            subjectsArray.push({ name: subjectNames[i].value, grade: gradeValue });
+            totalGrades += gradeValue;
+        }
+
+        const calculatedGWA = (totalGrades / subjectNames.length).toFixed(2);
+        
+        // Logic for Pass/Fail (Assuming 75 is passing)
+        const status = calculatedGWA >= 75 ? "PASSED" : "FAILED";
+
+        const studentData = {
+            idNum: document.getElementById('studentIdNum').value,
+            subjects: subjectsArray,
+            gwa: calculatedGWA,
+            status: status,
+            time: document.getElementById('scheduleTime').value,
+            day: document.getElementById('scheduleDay').value,
+            professor: document.getElementById('professor').value,
+            course: document.getElementById('course').value
+        };
+
+        const savedStudents = JSON.parse(localStorage.getItem('lyceumStudents')) || [];
+        savedStudents.push(studentData);
+        localStorage.setItem('lyceumStudents', JSON.stringify(savedStudents));
+
+        addRowToTable(studentData, savedStudents.length - 1);
+        studentForm.reset();
+        document.getElementById('subjectWrapper').innerHTML = `<div class="subject-entry"><input type="text" class="subj-name" placeholder="Subject Name" required><input type="number" class="subj-grade" placeholder="Grade" step="0.01" required></div>`;
+    });
+
+    function addRowToTable(student, index) {
+        let subjectsHTML = '<ul style="list-style: square; padding-left: 15px; margin: 0;">';
+        student.subjects.forEach(s => {
+            subjectsHTML += `<li>${s.name}: <strong>${s.grade}</strong></li>`;
+        });
+        subjectsHTML += '</ul>';
+
+        const statusClass = student.status === "PASSED" ? "pass" : "fail";
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${student.idNum}<br><small>${student.course}</small></td>
+            <td>${subjectsHTML}</td>
+            <td>
+                <strong>GWA: ${student.gwa}</strong><br>
+                <span class="status-badge ${statusClass}">${student.status}</span>
+            </td>
+            <td>${student.time}<br>${student.day}</td>
+            <td>${student.professor}</td>
+            <td class="no-print"><button onclick="deleteStudent(${index})" class="btn btn-delete">Delete</button></td>
+        `;
+        tableBody.appendChild(row);
+    }
+
+    function searchStudents() {
+        const filter = document.getElementById('searchInput').value.toLowerCase();
+        const rows = tableBody.getElementsByTagName('tr');
+        for (let row of rows) {
+            row.style.display = row.cells[0].innerText.toLowerCase().includes(filter) ? "" : "none";
+        }
+    }
+
+    function deleteStudent(index) {
+        if(confirm("Permanently delete this record?")) {
+            let savedStudents = JSON.parse(localStorage.getItem('lyceumStudents')) || [];
+            savedStudents.splice(index, 1);
+            localStorage.setItem('lyceumStudents', JSON.stringify(savedStudents));
+            location.reload(); 
+        }
+    }
+
+    function exportToExcel() {
+        const savedStudents = JSON.parse(localStorage.getItem('lyceumStudents')) || [];
+        if (savedStudents.length === 0) return alert("No data!");
+        let csvContent = "ID Number,Subjects,GWA,Status,Schedule,Professor,Course\n";
+        savedStudents.forEach(s => {
+            let subText = s.subjects.map(sub => `${sub.name}(${sub.grade})`).join(" | ");
+            csvContent += `${s.idNum},"${subText}",${s.gwa},${s.status},${s.time} ${s.day},${s.professor},${s.course}\n`;
+        });
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Lyceum_Report_Status.csv';
+        a.click();
+    }
+</script>
+</body>
+</html>
